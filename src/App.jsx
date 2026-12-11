@@ -183,14 +183,29 @@ export default function App() {
 
           <br/><br/>
 
-          <button onClick={() => {
-            if (post.trim()) {
-              setPosts([...posts, post]);
-              setPost('');
-            }
-          }}>
-            Publish
-          </button>
+          <button onClick={async () => {
+  if (!post.trim()) return;
+
+  const { data, error } = await supabase
+    .from('posts')
+    .insert({
+      user_id: session.user.id,
+      content: post.trim()
+    })
+    .select()
+    .single();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  setPosts([...posts, data]);
+  setPost('');
+  alert('Your post is live on KONNECT!');
+}}>
+  Publish
+</button>
 
           <h3>Your posts</h3>
           {posts.map((p,i) => <p key={i}>{p}</p>)}

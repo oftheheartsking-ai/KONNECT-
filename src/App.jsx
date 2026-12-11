@@ -61,6 +61,7 @@ useEffect(() => {
     }
 
     setReactions(reactionData || []);
+ console.log('Loaded reactions:', reactionData); 
   }
 
   loadPosts();

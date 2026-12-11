@@ -1,50 +1,157 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from './supabase';
 
 export default function App() {
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [page, setPage] = useState('Home');
   const [liked, setLiked] = useState(false);
   const [search, setSearch] = useState('');
   const [post, setPost] = useState('');
   const [posts, setPosts] = useState([]);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [register, setRegister] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) setMessage(error.message);
+      setSession(data?.session ?? null);
+      setLoading(false);
+    });
+
+    const { data: { subscription } } =
+      supabase.auth.onAuthStateChange((_event, session) => {
+        setSession(session);
+        setLoading(false);
+      });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function handleAuth() {
+    setMessage('');
+
+    if (!email.trim() || !password) {
+      setMessage('Enter your email and password.');
+      return;
+    }
+
+    setBusy(true);
+
+    const result = register
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+
+    setBusy(false);
+
+    if (result.error) {
+      setMessage(result.error.message);
+    } else if (register && !result.data.session) {
+      setMessage('Account created! Check your email to confirm registration.');
+    } else {
+      setMessage(register ? 'Welcome to KONNECT!' : 'Login successful!');
+    }
+  }
+
+  async function handleLogout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) setMessage(error.message);
+  }
+
+  if (loading) {
+    return <div style={{background:'#101020',color:'white',padding:30}}>
+      Loading KONNECT...
+    </div>;
+  }
+
+  if (!session) {
+    return (
+      <div style={{
+        background:'#101020', color:'white',
+        minHeight:'100vh', padding:25,
+        fontFamily:'Arial', textAlign:'center'
+      }}>
+        <h1 style={{color:'#8b5cf6'}}>KONNECT</h1>
+        <p>Connect. Share. Discover.</p>
+
+        <h2>{register ? 'Create Account' : 'Welcome Back'}</h2>
+
+        <input
+          type="email"
+          placeholder="Email address"
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+          style={{padding:13,width:'90%',margin:8}}
+        />
+
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          style={{padding:13,width:'90%',margin:8}}
+        />
+
+        <br/><br/>
+
+        <button onClick={handleAuth} disabled={busy}
+          style={{padding:13,background:'#8b5cf6',
+          color:'white',border:0,borderRadius:8}}>
+          {busy ? 'Please wait...' : register ? 'Sign Up' : 'Log In'}
+        </button>
+
+        <p>{message}</p>
+
+        <button onClick={() => {
+          setRegister(!register);
+          setMessage('');
+        }} style={{background:'transparent',color:'#a78bfa',border:0}}>
+          {register
+            ? 'Already have an account? Log in'
+            : 'New to KONNECT? Sign up'}
+        </button>
+      </div>
+    );
+  }
 
   const nav = ['Home', 'Explore', 'Profile'];
 
   return (
     <div style={{
-      background: '#101020',
-      color: 'white',
-      minHeight: '100vh',
-      padding: 20,
-      fontFamily: 'Arial'
+      background:'#101020',color:'white',
+      minHeight:'100vh',padding:20,fontFamily:'Arial'
     }}>
       <h1 style={{color:'#8b5cf6'}}>KONNECT</h1>
       <p>Connect. Share. Discover.</p>
 
-      <nav style={{display:'flex', gap:10}}>
+      <p>Logged in as: {session.user.email}</p>
+
+      <nav style={{display:'flex',gap:10,flexWrap:'wrap'}}>
         {nav.map(item => (
           <button key={item}
             onClick={() => setPage(item)}
             style={{
               padding:10,
-              background: page === item ? '#8b5cf6' : '#202038',
-              color:'white',
-              border:0,
-              borderRadius:8
+              background:page === item ? '#8b5cf6':'#202038',
+              color:'white',border:0,borderRadius:8
             }}>
             {item}
           </button>
         ))}
       </nav>
 
-      <hr />
+      <hr/>
 
       {page === 'Home' && (
         <>
           <h2>Welcome to KONNECT!</h2>
           <p>Your community starts here.</p>
           <button onClick={() => setLiked(!liked)}>
-            {liked ? '❤️ Liked' : '🤍 Like'}
+            {liked ? '❤️ Liked':'🤍 Like'}
           </button>
         </>
       )}
@@ -56,7 +163,7 @@ export default function App() {
             placeholder="Search KONNECT..."
             value={search}
             onChange={e => setSearch(e.target.value)}
-            style={{padding:12, width:'90%', borderRadius:8}}
+            style={{padding:12,width:'90%',borderRadius:8}}
           />
           <p>Searching: {search}</p>
         </>
@@ -65,15 +172,17 @@ export default function App() {
       {page === 'Profile' && (
         <>
           <h2>Your Profile</h2>
-          <p>Welcome to your KONNECT profile.</p>
           <h3>Create a post</h3>
+
           <textarea
             value={post}
             onChange={e => setPost(e.target.value)}
             placeholder="What's happening?"
-            style={{width:'95%', padding:10}}
+            style={{width:'95%',padding:10}}
           />
-          <br /><br />
+
+          <br/><br/>
+
           <button onClick={() => {
             if (post.trim()) {
               setPosts([...posts, post]);
@@ -82,10 +191,20 @@ export default function App() {
           }}>
             Publish
           </button>
+
           <h3>Your posts</h3>
-          {posts.map((p, i) => <p key={i}>{p}</p>)}
+          {posts.map((p,i) => <p key={i}>{p}</p>)}
         </>
       )}
+
+      <hr/>
+
+      <button onClick={handleLogout}
+        style={{padding:10,background:'#8b5cf6',
+        color:'white',border:0,borderRadius:8}}>
+        Log Out
+      </button>
     </div>
   );
 }
+

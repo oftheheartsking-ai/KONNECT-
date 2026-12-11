@@ -208,7 +208,17 @@ export default function App() {
 </button>
 
           <h3>Your posts</h3>
-          {posts.map((p,i) => <p key={i}>{p}</p>)}
+          {posts.map((p) => (
+  <div key={p.id} style={{
+    background:'#202038',
+    padding:15,
+    marginTop:12,
+    borderRadius:10
+  }}>
+    <strong>@Happy_official</strong>
+    <p>{p.content}</p>
+  </div>
+))}
         </>
       )}
 

@@ -259,7 +259,9 @@ useEffect(() => {
           <h3>Your posts</h3>
           
 {posts.map((p) => {
-  const postReactions = reactions.filter(r => r.post_id === p.id);
+  const postReactions = reactions.filter(
+  r => String(r.post_id) === String(p.id)
+);
 
   return (
     <div key={p.id} style={{

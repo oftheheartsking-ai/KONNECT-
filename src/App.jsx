@@ -10,6 +10,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [post, setPost] = useState('');
   const [posts, setPosts] = useState([]);
+  const [reactions, setReactions] = useState([]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [register, setRegister] = useState(false);

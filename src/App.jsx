@@ -31,7 +31,25 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+useEffect(() => {
+  if (!session) return;
 
+  async function loadPosts() {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.log(error.message);
+      return;
+    }
+
+    setPosts(data || []);
+  }
+
+  loadPosts();
+}, [session]);
   async function handleAuth() {
     setMessage('');
 

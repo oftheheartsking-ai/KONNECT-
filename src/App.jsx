@@ -1,6 +1,4 @@
 import React from 'react';
-import { supabase } from './supabase';
-
 export default function App() {
   return (
     <div style={{background:'#101020', color:'white', minHeight:'100vh', padding:20}}>

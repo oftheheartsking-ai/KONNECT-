@@ -35,7 +35,36 @@ export default function App() {
 useEffect(() => {
   if (!session) return;
 
+useEffect(() => {
+  if (!session) return;
+
   async function loadPosts() {
+    const { data, error } = await supabase
+      .from('posts')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.log(error.message);
+      return;
+    }
+
+    setPosts(data || []);
+
+    const { data: reactionData, error: reactionError } = await supabase
+      .from('reactions')
+      .select('*');
+
+    if (reactionError) {
+      console.log(reactionError.message);
+      return;
+    }
+
+    setReactions(reactionData || []);
+  }
+
+  loadPosts();
+}, [session]); {
     const { data, error } = await supabase
       .from('posts')
       .select('*')

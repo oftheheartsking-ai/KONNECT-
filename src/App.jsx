@@ -227,17 +227,112 @@ useEffect(() => {
 </button>
 
           <h3>Your posts</h3>
-          {posts.map((p) => (
-  <div key={p.id} style={{
-    background:'#202038',
-    padding:15,
-    marginTop:12,
-    borderRadius:10
-  }}>
-    <strong>@Happy_official</strong>
-    <p>{p.content}</p>
-  </div>
-))}
+          
+{posts.map((p) => {
+  const postReactions = reactions.filter(r => r.post_id === p.id);
+
+  return (
+    <div key={p.id} style={{
+      background:'#202038',
+      padding:15,
+      marginTop:12,
+      borderRadius:10
+    }}>
+      <strong>@Happy_official</strong>
+      <p>{p.content}</p>
+
+      <div style={{
+        display:'flex',
+        flexWrap:'wrap',
+        gap:8,
+        marginTop:12
+      }}>
+        {[
+          ['like', '👍'],
+          ['love', '❤️'],
+          ['laugh', '😂'],
+          ['wow', '😮'],
+          ['sad', '😢'],
+          ['angry', '😡']
+        ].map(([type, emoji]) => {
+          const selected = postReactions.some(
+            r => r.user_id === session.user.id && r.reaction === type
+          );
+
+          const count = postReactions.filter(
+            r => r.reaction === type
+          ).length;
+
+          return (
+            <button
+              key={type}
+              onClick={async () => {
+                const existing = postReactions.find(
+                  r => r.user_id === session.user.id
+                );
+
+                if (existing?.reaction === type) {
+                  const { error } = await supabase
+                    .from('reactions')
+                    .delete()
+                    .eq('post_id', p.id)
+                    .eq('user_id', session.user.id);
+
+                  if (error) {
+                    alert(error.message);
+                    return;
+                  }
+
+                  setReactions(old =>
+                    old.filter(r =>
+                      !(r.post_id === p.id &&
+                        r.user_id === session.user.id)
+                    )
+                  );
+                } else {
+                  const { data, error } = await supabase
+                    .from('reactions')
+                    .upsert({
+                      post_id: p.id,
+                      user_id: session.user.id,
+                      reaction: type
+                    }, {
+                      onConflict: 'post_id,user_id'
+                    })
+                    .select()
+                    .single();
+
+                  if (error) {
+                    alert(error.message);
+                    return;
+                  }
+
+                  setReactions(old => [
+                    ...old.filter(r =>
+                      !(r.post_id === p.id &&
+                        r.user_id === session.user.id)
+                    ),
+                    data
+                  ]);
+                }
+              }}
+              style={{
+                padding:'7px 10px',
+                borderRadius:20,
+                border:selected ? '2px solid #8b5cf6' : '1px solid #444',
+                background:selected ? '#38305c' : '#101020',
+                color:'white'
+              }}
+            >
+              {emoji} {count || ''}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+})}
+
         </>
       )}
 

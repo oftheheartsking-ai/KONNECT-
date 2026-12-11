@@ -56,9 +56,11 @@ useEffect(() => {
       .select('*');
 
     if (reactionError) {
-      console.log(reactionError.message);
-      return;
-    }
+  alert('Reaction loading error: ' + reactionError.message);
+  return;
+}
+
+alert('Reactions loaded: ' + reactionData.length);
 
     setReactions(reactionData || []);
  console.log('Loaded reactions:', reactionData); 
